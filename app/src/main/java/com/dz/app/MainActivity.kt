@@ -19,6 +19,10 @@ class MainActivity : Activity() {
     private lateinit var content: LinearLayout
     private var currentTab = "HOME"
     private var compactMode = false
+    private var selectedProfile = "Balanced"
+    private var accentMode = 0
+    private val quickModes = linkedMapOf("Focus mode" to false, "Session reminder" to false, "Touch lock reminder" to false)
+    private val accent get() = listOf(Color.rgb(190,65,255), Color.rgb(0,190,255), Color.rgb(255,80,150), Color.rgb(120,220,130))[accentMode]
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -37,12 +41,12 @@ class MainActivity : Activity() {
         }
         val logo = TextView(this).apply {
             text = "DZ"; textSize = 27f; setTextColor(Color.WHITE); typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
-            gravity = Gravity.CENTER; background = rounded(purple, 15f); setPadding(14, 7, 14, 7)
+            gravity = Gravity.CENTER; background = rounded(accent, 15f); setPadding(14, 7, 14, 7)
         }
         header.addView(logo)
         val brand = TextView(this).apply { text = "DZ"; textSize = 23f; setTextColor(Color.WHITE); typeface = Typeface.DEFAULT_BOLD; setPadding(13, 0, 0, 0) }
         header.addView(brand)
-        val status = TextView(this).apply { text = "V1.0.0"; textSize = 11f; setTextColor(purple); gravity = Gravity.CENTER; setPadding(10, 5, 10, 5); background = rounded(panel, 20f) }
+        val status = TextView(this).apply { text = "V1.0.0"; textSize = 11f; setTextColor(accent); gravity = Gravity.CENTER; setPadding(10, 5, 10, 5); background = rounded(panel, 20f) }
         header.addView(status, LinearLayout.LayoutParams(-2, -2).apply { gravity = Gravity.CENTER_VERTICAL; weight = 1f })
         root.addView(header)
         val scroll = ScrollView(this)
@@ -71,12 +75,13 @@ class MainActivity : Activity() {
     private fun home() {
         title("YOUR SPACE. YOUR CONTROL.")
         card("Welcome to DZ", "A clean gaming companion with a personal app library and quick tools.")
-        section("QUICK ACCESS")
-        actionCard("Game Library", "Find and launch apps installed on this device", "OPEN LIBRARY") { currentTab = "GAMES"; render() }
-        actionCard("Quick Tools", "Useful shortcuts inside DZ", "OPEN TOOLS") { currentTab = "TOOLS"; render() }
-        actionCard("Settings", "App preferences and information", "OPEN SETTINGS") { currentTab = "SETTINGS"; render() }
+        section("YOUR GAMING SETUP")
+        card("ACTIVE PROFILE", "$"+"selectedProfile · Personal gaming setup")
+        actionCard("Game Library", "Browse and launch apps installed on this device", "OPEN LIBRARY") { currentTab = "GAMES"; render() }
+        actionCard("Gaming Toolbox", "Quick in-app controls and device shortcuts", "OPEN TOOLS") { currentTab = "TOOLS"; render() }
+        actionCard("Game Profiles", "Choose your preferred play profile", "OPEN PROFILES") { currentTab = "SETTINGS"; render() }
         section("ABOUT DZ")
-        card("Original DZ app", "DZ is an independent app. It does not modify other games, bypass protections, or install untrusted plugins.")
+        card("Original DZ gaming hub", "Game library, profiles, personal themes and quick tools in one place. DZ does not modify other games or bypass their protections.")
     }
 
     private fun games() {
@@ -113,12 +118,35 @@ class MainActivity : Activity() {
             val mail = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:")).putExtra(Intent.EXTRA_SUBJECT, "DZ feedback")
             try { startActivity(mail) } catch (_: Exception) { toast("No email app available") }
         }
-        card("Plugin manager", "No external plugins are loaded. For safety, DZ does not execute unknown plugin code or alter other apps.")
+        section("QUICK SESSION SWITCHES")
+        quickModes.keys.toList().forEach { key ->
+            val enabled = quickModes[key] == true
+            actionCard(key, if (enabled) "Enabled for this DZ session" else "Tap to enable this in-app reminder or mode", if (enabled) "ON" else "OFF") {
+                quickModes[key] = !enabled
+                render()
+            }
+        }
+        actionCard("Display settings", "Open Android display settings", "OPEN") {
+            try { startActivity(Intent(android.provider.Settings.ACTION_DISPLAY_SETTINGS)) } catch (_: Exception) { toast("Settings unavailable") }
+        }
+        actionCard("Sound settings", "Adjust device media and notification volume", "OPEN") {
+            try { startActivity(Intent(android.provider.Settings.ACTION_SOUND_SETTINGS)) } catch (_: Exception) { toast("Settings unavailable") }
+        }
+        card("Plugin manager", "Safe plugin catalogue is not connected yet. DZ does not execute unknown plugin code or alter other apps.")
     }
 
     private fun settings() {
         title("SETTINGS")
-        actionCard("Compact layout", if (compactMode) "Currently enabled" else "Currently disabled", if (compactMode) "TURN OFF" else "TURN ON") { compactMode = !compactMode; toast(if (compactMode) "Compact layout enabled" else "Compact layout disabled"); render() }
+        section("GAME PROFILES")
+        listOf("Balanced", "Performance", "Battery saver").forEach { profile ->
+            actionCard(profile, if (selectedProfile == profile) "Currently selected" else "Select this personal profile", if (selectedProfile == profile) "SELECTED" else "SELECT") {
+                selectedProfile = profile
+                render()
+            }
+        }
+        section("APPEARANCE")
+        actionCard("Accent color", "Change DZ interface accent", "CHANGE") { accentMode = (accentMode + 1) % 4; render() }
+        actionCard("Compact layout", if (compactMode) "Currently enabled" else "Currently disabled", if (compactMode) "TURN OFF" else "TURN ON") { compactMode = !compactMode; render() }
         actionCard("Refresh app library", "Update the installed-app list", "REFRESH") { currentTab = "GAMES"; render() }
         actionCard("About DZ", "Version 1.0.0 · Package com.dz.app", "ABOUT") { toast("DZ · Version 1.0.0") }
         card("Privacy", "DZ does not request account sign-in or collect game credentials. Installed-app visibility is used only to show launchable apps in your library.")
